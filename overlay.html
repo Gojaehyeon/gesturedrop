@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>overlay</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #stage { position: absolute; inset: 0; pointer-events: none; }
+
+  .card {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+    will-change: transform, opacity, filter;
+  }
+  .card img { width: 100%; height: 100%; object-fit: fill; display: block; }
+  .card.placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(135deg, #2a3550, #131a2c);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #dfe6f5;
+    font-family: -apple-system, sans-serif;
+  }
+  .card.placeholder .emoji { font-size: 56px; }
+  .card.placeholder .t { font-size: 14px; opacity: 0.8; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .glow {
+    position: absolute;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(140, 190, 255, 0.95) 0%, rgba(140, 190, 255, 0) 70%);
+    will-change: transform, opacity;
+  }
+
+  .portal {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 140px; height: 140px;
+    transform: translate(-50%, -50%);
+    will-change: transform;
+  }
+  .portal .ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 10%, #7aa2ff 45%, #7ef0b2 70%, transparent 90%);
+    -webkit-mask: radial-gradient(circle, transparent 58%, black 62%, black 78%, transparent 82%);
+    animation: spin 0.9s linear infinite;
+    filter: drop-shadow(0 0 18px rgba(122, 162, 255, 0.8));
+  }
+  .portal .pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #cfe0ff; font: 600 15px -apple-system, sans-serif;
+    text-shadow: 0 0 12px rgba(122, 162, 255, 0.9);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+  <div id="stage"></div>
+  <script src="overlay.js"></script>
+</body>
+</html>

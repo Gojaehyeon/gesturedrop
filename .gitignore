@@ -1,0 +1,10 @@
+node_modules/
+.omc/
+.DS_Store
+*.log
+
+# downloaded via `npm run setup-model`
+assets/gesture_recognizer.task
+
+# personal seed photos — put your own images here
+assets/samples/

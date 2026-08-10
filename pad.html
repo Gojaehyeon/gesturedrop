@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GestureDrop</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #1c1c1e;
+    color: #ebebf0;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 14px) 20px 12px;
+  }
+  header h1 { font-size: 17px; font-weight: 650; }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #666; }
+  #dot.on { background: #30d158; }
+
+  #grid {
+    position: absolute;
+    inset: calc(env(safe-area-inset-top, 0px) + 52px) 0 0 0;
+    overflow-y: auto;
+    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 120px);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 14px;
+    align-content: start;
+  }
+  .tile { text-align: center; }
+  .tile .box {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background: #2c2c2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    overflow: hidden;
+  }
+  .tile .box img { width: 100%; height: 100%; object-fit: cover; }
+  .tile .name {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #d5d5da;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile .sz { font-size: 10px; color: #8e8e93; }
+
+  #empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #8e8e93;
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 40px;
+    pointer-events: none;
+  }
+
+  #pill {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+    transform: translateX(-50%);
+    background: rgba(44, 44, 46, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    white-space: nowrap;
+  }
+
+  #cam-wrap {
+    position: fixed;
+    right: calc(env(safe-area-inset-right, 0px) + 14px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    width: 96px;
+    height: 72px;
+    border-radius: 10px;
+    overflow: hidden;
+    opacity: 0.85;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    background: #000;
+  }
+  #cam { display: none; }
+  #camview { width: 100%; height: 100%; transform: scaleX(-1); }
+  #badge {
+    position: absolute;
+    left: 4px;
+    bottom: 3px;
+    font-size: 13px;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  }
+
+  #viewer {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 12, 0.98);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  #viewer img { max-width: 92vw; max-height: 82vh; border-radius: 8px; }
+  #viewer .bigicon { font-size: 110px; }
+  #vbar {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+  }
+  #vname { flex: 1; font-size: 14px; color: #d5d5da; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #vbar button {
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ebebf0;
+    border-radius: 9px;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+  #vhint { display: none; }
+
+  #start {
+    position: fixed;
+    inset: 0;
+    background: #1c1c1e;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 30;
+  }
+  #start .e { font-size: 56px; }
+  #start .t { font-size: 17px; font-weight: 600; }
+  #start .s { font-size: 13px; color: #8e8e93; text-align: center; line-height: 1.6; }
+
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .fxcard {
+    position: absolute;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+    will-change: transform, opacity, filter;
+  }
+  .fxcard img { width: 100%; height: 100%; object-fit: cover; }
+  .fxcard.ph {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46px;
+    background: #2c2c2e;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .portal {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 130px; height: 130px;
+    transform: translate(-50%, -50%);
+  }
+  .portal .ring {
+    position: absolute; inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 10%, #7aa2ff 45%, #7ef0b2 70%, transparent 90%);
+    -webkit-mask: radial-gradient(circle, transparent 58%, black 62%, black 78%, transparent 82%);
+    animation: spin 0.9s linear infinite;
+    filter: drop-shadow(0 0 16px rgba(122, 162, 255, 0.8));
+  }
+  .portal .pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: #cfe0ff; font: 600 15px -apple-system, sans-serif;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes popin {
+    from { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.06); opacity: 1; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .popin { animation: popin 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header><h1>GestureDrop</h1><div id="dot"></div></header>
+  <div id="empty">받은 파일이 없습니다<br>맥에서 ✊ 쥐고, 여기서 ✋ 펴보세요</div>
+  <div id="grid"></div>
+  <div id="pill" class="hidden"></div>
+
+  <div id="viewer" class="hidden">
+    <div id="vbar">
+      <div id="vname"></div>
+      <button id="vshare">공유</button>
+      <button id="vdelete">삭제</button>
+      <button id="vclose">닫기</button>
+    </div>
+    <div id="vbody"></div>
+    <div id="vhint">✊ 주먹을 쥐면 이 파일을 잡습니다</div>
+  </div>
+
+  <div id="cam-wrap"><video id="cam" autoplay playsinline muted></video><canvas id="camview" width="480" height="360"></canvas><div id="badge">·</div></div>
+
+  <div id="start">
+    <div class="e">✊</div>
+    <div class="t">탭해서 시작</div>
+    <div class="s">전면 카메라로 제스처를 인식합니다<br>영상은 이 기기 밖으로 나가지 않습니다</div>
+  </div>
+
+  <div id="fx"></div>
+  <script type="module" src="pad.js"></script>
+</body>
+</html>
